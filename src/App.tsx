@@ -7,6 +7,16 @@ import './App.css'
 
 const initialCode = samples.addition
 
+const formatVariableValue = (value: unknown) => {
+  if (typeof value === 'string') {
+    if (value.startsWith('"') && value.endsWith('"') && value.length >= 2) {
+      return value.slice(1, -1).replace(/\\"/g, '"').replace(/\\\\/g, '\\')
+    }
+    return value
+  }
+  return JSON.stringify(value)
+}
+
 function App() {
   const [code, setCode] = useState(initialCode)
   const [trace, setTrace] = useState<TraceResult | null>(null)
@@ -105,7 +115,7 @@ function App() {
               Object.entries(current.vars).map(([name, value]) => (
                 <div className={current.changed.includes(name) ? 'box changed' : 'box'} key={name}>
                   <span className="variable-name">{name}</span>
-                  <strong>{JSON.stringify(value)}</strong>
+                  <strong>{formatVariableValue(value)}</strong>
                   {current.changed.includes(name) && <small>値が変化</small>}
                 </div>
               ))
