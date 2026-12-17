@@ -37,6 +37,8 @@ h2 { font-size: 18px; margin: 0 0 10px; }
 header label, .controls label { display: flex; align-items: center; gap: 8px; }
 
 .warning { color: #8a3a12; background: #fff1df; padding: 10px; border-radius: 8px; }
+.test-pass { color: #166534; background: #dcfce7; padding: 10px; border-radius: 8px; }
+.test-fail { color: #991b1b; background: #fee2e2; padding: 10px; border-radius: 8px; }
 
 .workspace {
   display: grid;

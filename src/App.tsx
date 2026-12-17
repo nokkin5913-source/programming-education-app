@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import CodeMirror from '@uiw/react-codemirror'
 import { cpp } from '@codemirror/lang-cpp'
-import { samples } from './samples'
+import { sampleLabels, samples, sampleTests } from './samples'
 import type { TraceResult } from './types'
 import './App.css'
 
@@ -24,6 +24,8 @@ function App() {
   const [running, setRunning] = useState(false)
   const [loading, setLoading] = useState(false)
   const [speed, setSpeed] = useState(800)
+  const [selectedSample, setSelectedSample] = useState('')
+  const [testResult, setTestResult] = useState<'pass' | 'fail' | null>(null)
   const workerRef = useRef<Worker | null>(null)
 
   useEffect(() => {
@@ -44,16 +46,22 @@ function App() {
     return () => window.clearTimeout(timer)
   }, [running, stepIndex, trace, speed])
 
-  const execute = () => {
+  const execute = (test = false) => {
     if (!workerRef.current) return
     setLoading(true)
     setRunning(false)
     setTrace(null)
     setStepIndex(0)
+    setTestResult(null)
     workerRef.current.onmessage = (event: MessageEvent) => {
       setLoading(false)
       if (event.data.ok) {
         setTrace(event.data.result)
+        if (test) {
+          const expected = selectedSample ? sampleTests[selectedSample] : undefined
+          const actual = event.data.result.stdout?.trim()
+          setTestResult(expected !== undefined && actual === expected.trim() ? 'pass' : 'fail')
+        }
       } else {
         setTrace({
           steps: [],
@@ -76,26 +84,38 @@ function App() {
         <label>
           サンプル
           <select
-            value=""
+            value={selectedSample}
             onChange={(event) => {
-              const key = event.target.value as keyof typeof samples
-              if (key in samples) setCode(samples[key])
+              const key = event.target.value
+              if (key in samples) {
+                setSelectedSample(key)
+                setCode(String(samples[key]))
+              }
             }}
           >
             <option value="" disabled>選択してください</option>
-            <option value="addition">足し算</option>
-            <option value="sum">1〜10の合計</option>
-            <option value="even">偶数判定</option>
-            <option value="function">関数の呼び出し</option>
-            <option value="list">配列の合計</option>
+            {Object.entries(sampleLabels).map(([key, label]) => (
+              <option value={key} key={key}>{label}</option>
+            ))}
           </select>
         </label>
-        <button onClick={execute} disabled={loading || lineOverLimit}>
+        <button onClick={() => execute(false)} disabled={loading || lineOverLimit}>
           {loading ? '実行中...' : '実行してトレース'}
+        </button>
+        <button
+          onClick={() => execute(true)}
+          disabled={loading || lineOverLimit || !selectedSample}
+        >
+          サンプルをテスト
         </button>
       </header>
 
       {lineOverLimit && <p className="warning">コードは100行以内にしてください（現在 {lineCount} 行）。</p>}
+      {testResult && (
+        <p className={testResult === 'pass' ? 'test-pass' : 'test-fail'}>
+          {testResult === 'pass' ? 'テスト成功：期待した出力です。' : 'テスト失敗：期待した出力と一致しません。'}
+        </p>
+      )}
 
       <section className="workspace">
         <div className="editor-panel">

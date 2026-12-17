@@ -7,6 +7,8 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
+    "test:samples": "node scripts/test-samples.mjs",
+    "test:samples:10000": "node scripts/test-samples-10000.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

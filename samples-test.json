@@ -1,0 +1,17 @@
+{
+  "addition": "7",
+  "sum": "55",
+  "even": "偶数です",
+  "function": "8",
+  "list": "8",
+  "factorial": "120",
+  "fizzBuzz": "1\n2\nFizz\n4\nBuzz\nFizz\n7\n8\nFizz\nBuzz\n11\nFizz\n13\n14\nFizzBuzz",
+  "multiplicationTable": "3 x 1 = 3\n3 x 2 = 6\n3 x 3 = 9\n3 x 4 = 12\n3 x 5 = 15\n3 x 6 = 18\n3 x 7 = 21\n3 x 8 = 24\n3 x 9 = 27",
+  "digits": "15",
+  "countdown": "5\n4\n3\n2\n1\n発車!",
+  "maximum": "45",
+  "reverseArray": "5 4 3 2 1",
+  "linearSearch": "2",
+  "temperature": "68.0",
+  "nestedLoop": "*\n**\n***"
+}
