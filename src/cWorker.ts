@@ -27,15 +27,71 @@ const explain = (sourceLine: string) => {
   return 'この行の処理を実行します。'
 }
 
+const protectJapaneseLiterals = (code: string) => {
+  const replacements = new Map<string, string>()
+  let output = ''
+
+  for (let index = 0; index < code.length;) {
+    const quote = code[index]
+    if (quote !== '"' && quote !== "'") {
+      output += code[index++]
+      continue
+    }
+
+    index++
+    let literal = quote
+    while (index < code.length) {
+      const character = code[index++]
+      literal += character
+      if (character === '\\' && index < code.length) {
+        literal += code[index++]
+        continue
+      }
+      if (character === quote) break
+    }
+
+    if (quote === '"' && /[^\x00-\x7F]/.test(literal)) {
+      let protectedLiteral = '"'
+      for (const character of literal.slice(1, -1)) {
+        if (/[^\x00-\x7F]/.test(character)) {
+          const token = `__CVJP${character.codePointAt(0)?.toString(16)}__`
+          replacements.set(token, character)
+          protectedLiteral += token
+        } else {
+          protectedLiteral += character
+        }
+      }
+      output += `${protectedLiteral}"`
+    } else if (quote === "'" && /[^\x00-\x7F]/.test(literal)) {
+      const character = [...literal.slice(1, -1)][0]
+      const sentinel = `\\x${(0x80 + (character.codePointAt(0) ?? 0) % 32).toString(16).padStart(2, '0')}`
+      replacements.set(String.fromCharCode(0x80 + (character.codePointAt(0) ?? 0) % 32), character)
+      output += `'${sentinel}'`
+    } else {
+      output += literal
+    }
+  }
+
+  return { code: output, replacements }
+}
+
 self.onmessage = (event: MessageEvent<{ code: string }>) => {
   let stdout = ''
   try {
-    const compatibleCode = event.data.code.replace(/\(\s*void\s*\)/g, '()')
+    const protectedSource = protectJapaneseLiterals(event.data.code.replace(/\(\s*void\s*\)/g, '()'))
+    const compatibleCode = protectedSource.code
+    const restoreOutput = (value: string) => {
+      let restored = value
+      protectedSource.replacements.forEach((character, token) => {
+        restored = restored.split(token).join(character)
+      })
+      return restored
+    }
     const debuggerInstance = JSCPP.run(compatibleCode, '', {
       debug: true,
       stdio: {
         write(value: string) {
-          stdout += value
+          stdout = restoreOutput(`${stdout}${value}`)
         },
       },
     }) as JscppDebugger
