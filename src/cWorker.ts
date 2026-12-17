@@ -30,7 +30,8 @@ const explain = (sourceLine: string) => {
 self.onmessage = (event: MessageEvent<{ code: string }>) => {
   let stdout = ''
   try {
-    const debuggerInstance = JSCPP.run(event.data.code, '', {
+    const compatibleCode = event.data.code.replace(/\(\s*void\s*\)/g, '()')
+    const debuggerInstance = JSCPP.run(compatibleCode, '', {
       debug: true,
       stdio: {
         write(value: string) {
@@ -39,7 +40,7 @@ self.onmessage = (event: MessageEvent<{ code: string }>) => {
       },
     }) as JscppDebugger
 
-    const sourceLines = event.data.code.split(/\r?\n/)
+    const sourceLines = compatibleCode.split(/\r?\n/)
     const steps: TraceResult['steps'] = []
     let previous: Record<string, unknown> = {}
     let count = 0
