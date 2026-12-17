@@ -84,6 +84,15 @@ const protectJapaneseLiterals = (code: string) => {
 self.onmessage = (event: MessageEvent<{ code: string }>) => {
   let stdout = ''
   try {
+    if (/^\s*(typedef\s+)?struct\b/m.test(event.data.code) || /^\s*enum\b/m.test(event.data.code)) {
+      throw new Error('JSCPP_SUBSET_UNSUPPORTED: structとenumはこのブラウザ版では未対応です。')
+    }
+    if (/\bmalloc\s*\(|\bcalloc\s*\(|\brealloc\s*\(/.test(event.data.code)) {
+      throw new Error('JSCPP_SUBSET_UNSUPPORTED: 動的メモリ確保(malloc等)はこのブラウザ版では未対応です。')
+    }
+    if (/\bscanf\s*\(/.test(event.data.code)) {
+      throw new Error('JSCPP_INPUT_UNIMPLEMENTED: scanfの標準入力機能はこのブラウザ版では未実装です。printfで値を確認してください。')
+    }
     const protectedSource = protectJapaneseLiterals(event.data.code.replace(/\(\s*void\s*\)/g, '()'))
     const compatibleCode = protectedSource.code
     const restoreOutput = (value: string) => {
@@ -168,6 +177,22 @@ self.onmessage = (event: MessageEvent<{ code: string }>) => {
     })
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
+    if (message.includes('JSCPP_SUBSET_UNSUPPORTED:') || message.includes('JSCPP_INPUT_UNIMPLEMENTED:')) {
+      self.postMessage({
+        ok: true,
+        result: {
+          steps: [],
+          stdout,
+          error: {
+            kind: 'runtime',
+            message: message
+              .replace(/^Error:\s*/, '')
+              .replace(/^(?:JSCPP_SUBSET_UNSUPPORTED|JSCPP_INPUT_UNIMPLEMENTED):\s*/, ''),
+          },
+        } satisfies TraceResult,
+      })
+      return
+    }
     self.postMessage({
       ok: true,
       result: {
