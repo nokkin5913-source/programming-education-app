@@ -52,7 +52,13 @@ const protectJapaneseLiterals = (code: string) => {
 
     if (quote === '"' && /[^\x00-\x7F]/.test(literal)) {
       let protectedLiteral = '"'
-      for (const character of literal.slice(1, -1)) {
+      const content = literal.slice(1, -1)
+      for (let contentIndex = 0; contentIndex < content.length;) {
+        const character = content[contentIndex++]
+        if (character === '\\' && contentIndex < content.length) {
+          protectedLiteral += character + content[contentIndex++]
+          continue
+        }
         if (/[^\x00-\x7F]/.test(character)) {
           const token = `__CVJP${character.codePointAt(0)?.toString(16)}__`
           replacements.set(token, character)
