@@ -1,0 +1,104 @@
+:root {
+  font-family: system-ui, sans-serif;
+  color: #172033;
+  background: #edf3fa;
+}
+
+* { box-sizing: border-box; }
+
+body { margin: 0; }
+
+button, select, input { font: inherit; }
+
+button {
+  border: 1px solid #93a4bc;
+  border-radius: 8px;
+  background: white;
+  padding: 8px 12px;
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) { background: #e8f0ff; }
+button:disabled { opacity: .45; cursor: not-allowed; }
+
+main { max-width: 1180px; margin: auto; padding: 20px; }
+
+header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+h1 { font-size: 24px; margin: 0 auto 0 0; }
+h2 { font-size: 18px; margin: 0 0 10px; }
+
+header label, .controls label { display: flex; align-items: center; gap: 8px; }
+
+.warning { color: #8a3a12; background: #fff1df; padding: 10px; border-radius: 8px; }
+
+.workspace {
+  display: grid;
+  grid-template-columns: 1.1fr .9fr;
+  gap: 16px;
+}
+
+.editor-panel, .panel, .explanation, .controls {
+  background: white;
+  border: 1px solid #d7dfec;
+  border-radius: 12px;
+  padding: 14px;
+}
+
+.right-panels { display: grid; gap: 16px; grid-template-rows: 1fr auto; }
+.variables { min-height: 250px; display: flex; align-content: flex-start; flex-wrap: wrap; gap: 12px; }
+.variables h2 { flex-basis: 100%; }
+
+.box {
+  width: 120px;
+  min-height: 78px;
+  border: 2px solid #8fa1bd;
+  border-radius: 10px;
+  padding: 8px;
+  display: grid;
+  background: #f8fbff;
+  transition: background .25s, transform .25s;
+}
+
+.box.changed { background: #fff1a8; border-color: #d69c00; transform: scale(1.03); }
+.variable-name { font-weight: 700; color: #315b98; }
+.box small { color: #745600; }
+.empty { color: #64748b; }
+
+.output pre {
+  min-height: 70px;
+  margin: 0;
+  background: #111827;
+  color: #ecfdf5;
+  border-radius: 8px;
+  padding: 10px;
+  white-space: pre-wrap;
+}
+
+.explanation { margin-top: 16px; min-height: 90px; }
+.explanation p { margin: 4px 0; }
+.explanation .error { color: #b42318; font-weight: 700; }
+.line-label { display: inline-block; background: #dbeafe; color: #1e40af; padding: 4px 8px; border-radius: 999px; }
+
+.controls {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-top: 16px;
+  flex-wrap: wrap;
+}
+
+.controls input[type="range"] { flex: 1; min-width: 160px; }
+
+@media (max-width: 800px) {
+  main { padding: 10px; }
+  .workspace { grid-template-columns: 1fr; }
+  h1 { flex-basis: 100%; }
+  .controls { align-items: stretch; }
+}

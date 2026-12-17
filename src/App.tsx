@@ -1,0 +1,166 @@
+import { useEffect, useRef, useState } from 'react'
+import CodeMirror from '@uiw/react-codemirror'
+import { cpp } from '@codemirror/lang-cpp'
+import { samples } from './samples'
+import type { TraceResult } from './types'
+import './App.css'
+
+const initialCode = samples.addition
+
+function App() {
+  const [code, setCode] = useState(initialCode)
+  const [trace, setTrace] = useState<TraceResult | null>(null)
+  const [stepIndex, setStepIndex] = useState(0)
+  const [running, setRunning] = useState(false)
+  const [loading, setLoading] = useState(false)
+  const [speed, setSpeed] = useState(800)
+  const workerRef = useRef<Worker | null>(null)
+
+  useEffect(() => {
+    const worker = new Worker(new URL('./cWorker.ts', import.meta.url), { type: 'module' })
+    workerRef.current = worker
+    return () => worker.terminate()
+  }, [])
+
+  useEffect(() => {
+    if (!running || !trace || stepIndex >= trace.steps.length - 1) return
+    const timer = window.setTimeout(() => {
+      setStepIndex((index) => {
+        const next = Math.min(index + 1, (trace.steps.length ?? 1) - 1)
+        if (next >= trace.steps.length - 1) setRunning(false)
+        return next
+      })
+    }, speed)
+    return () => window.clearTimeout(timer)
+  }, [running, stepIndex, trace, speed])
+
+  const execute = () => {
+    if (!workerRef.current) return
+    setLoading(true)
+    setRunning(false)
+    setTrace(null)
+    setStepIndex(0)
+    workerRef.current.onmessage = (event: MessageEvent) => {
+      setLoading(false)
+      if (event.data.ok) {
+        setTrace(event.data.result)
+      } else {
+        setTrace({
+          steps: [],
+          stdout: '',
+          error: { kind: 'runtime', message: event.data.error },
+        })
+      }
+    }
+    workerRef.current.postMessage({ code })
+  }
+
+  const current = trace?.steps[stepIndex]
+  const lineCount = code.split('\n').length
+  const lineOverLimit = lineCount > 100
+
+  return (
+    <main>
+      <header>
+        <h1>プログラム実行ビジュアル</h1>
+        <label>
+          サンプル
+          <select
+            value=""
+            onChange={(event) => {
+              const key = event.target.value as keyof typeof samples
+              if (key in samples) setCode(samples[key])
+            }}
+          >
+            <option value="" disabled>選択してください</option>
+            <option value="addition">足し算</option>
+            <option value="sum">1〜10の合計</option>
+            <option value="even">偶数判定</option>
+            <option value="function">関数の呼び出し</option>
+            <option value="list">配列の合計</option>
+          </select>
+        </label>
+        <button onClick={execute} disabled={loading || lineOverLimit}>
+          {loading ? '実行中...' : '実行してトレース'}
+        </button>
+      </header>
+
+      {lineOverLimit && <p className="warning">コードは100行以内にしてください（現在 {lineCount} 行）。</p>}
+
+      <section className="workspace">
+        <div className="editor-panel">
+          <h2>コード</h2>
+          <CodeMirror
+            value={code}
+            height="420px"
+            extensions={[cpp()]}
+            onChange={setCode}
+          />
+        </div>
+
+        <div className="right-panels">
+          <section className="panel variables">
+            <h2>変数ビュー</h2>
+            {current ? (
+              Object.entries(current.vars).map(([name, value]) => (
+                <div className={current.changed.includes(name) ? 'box changed' : 'box'} key={name}>
+                  <span className="variable-name">{name}</span>
+                  <strong>{JSON.stringify(value)}</strong>
+                  {current.changed.includes(name) && <small>値が変化</small>}
+                </div>
+              ))
+            ) : (
+              <p className="empty">実行すると変数が表示されます。</p>
+            )}
+          </section>
+          <section className="panel output">
+            <h2>出力ビュー</h2>
+            <pre>{current?.stdout ?? trace?.stdout ?? ''}</pre>
+          </section>
+        </div>
+      </section>
+
+      <section className="explanation">
+        <h2>解説</h2>
+        {trace?.error && (
+          <p className="error">
+            {trace.error.kind === 'limit' ? '停止しました：' : 'エラー：'}
+            {trace.error.message}
+          </p>
+        )}
+        <p>{current?.explanation ?? (trace ? '実行が終了しました。' : '「実行してトレース」を押してください。')}</p>
+        {current && <span className="line-label">{current.line} 行目を実行中</span>}
+      </section>
+
+      <section className="controls">
+        <button onClick={() => { setRunning(false); setStepIndex(0) }} disabled={!trace}>最初へ</button>
+        <button onClick={() => { setRunning(false); setStepIndex((i) => Math.max(0, i - 1)) }} disabled={!trace || stepIndex === 0}>前へ</button>
+        <button onClick={() => { setRunning(false); setStepIndex((i) => Math.min((trace?.steps.length ?? 1) - 1, i + 1)) }} disabled={!trace || !trace.steps.length || stepIndex >= trace.steps.length - 1}>次へ</button>
+        <button onClick={() => setRunning((value) => !value)} disabled={!trace?.steps.length || stepIndex >= trace.steps.length - 1}>
+          {running ? '停止' : '再生'}
+        </button>
+        <label>
+          速度
+          <select value={speed} onChange={(event) => setSpeed(Number(event.target.value))}>
+            <option value={1500}>おそい</option>
+            <option value={800}>ふつう</option>
+            <option value={300}>はやい</option>
+          </select>
+        </label>
+        <input
+          aria-label="ステップ"
+          type="range"
+          min={0}
+          max={Math.max(0, (trace?.steps.length ?? 1) - 1)}
+          value={stepIndex}
+          onChange={(event) => { setRunning(false); setStepIndex(Number(event.target.value)) }}
+          disabled={!trace}
+        />
+        <span>{trace?.steps.length ? `${stepIndex + 1}/${trace.steps.length}` : '0/0'}</span>
+      </section>
+    </main>
+  )
+}
+
+export default App
+
