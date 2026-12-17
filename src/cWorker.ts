@@ -84,7 +84,7 @@ const protectJapaneseLiterals = (code: string) => {
 self.onmessage = (event: MessageEvent<{ code: string }>) => {
   let stdout = ''
   try {
-    if (/^\s*(typedef\s+)?struct\b/m.test(event.data.code) || /^\s*enum\b/m.test(event.data.code)) {
+    if (/\b(?:typedef\s+)?struct\b/.test(event.data.code) || /\benum\b/.test(event.data.code)) {
       throw new Error('JSCPP_SUBSET_UNSUPPORTED: structとenumはこのブラウザ版では未対応です。')
     }
     if (/\bmalloc\s*\(|\bcalloc\s*\(|\brealloc\s*\(/.test(event.data.code)) {
