@@ -93,16 +93,26 @@ self.onmessage = (event: MessageEvent<{ code: string }>) => {
       })
       return restored
     }
+    const restoreValue = (value: unknown): unknown => {
+      if (typeof value === 'string') return restoreOutput(value)
+      if (Array.isArray(value)) return value.map(restoreValue)
+      if (value && typeof value === 'object') {
+        return Object.fromEntries(
+          Object.entries(value).map(([key, nestedValue]) => [key, restoreValue(nestedValue)]),
+        )
+      }
+      return value
+    }
     const debuggerInstance = JSCPP.run(compatibleCode, '', {
       debug: true,
       stdio: {
         write(value: string) {
-          stdout = restoreOutput(`${stdout}${value}`)
+          stdout += value
         },
       },
     }) as JscppDebugger
 
-    const sourceLines = compatibleCode.split(/\r?\n/)
+    const sourceLines = event.data.code.replace(/\(\s*void\s*\)/g, '()').split(/\r?\n/)
     const steps: TraceResult['steps'] = []
     let previous: Record<string, unknown> = {}
     let count = 0
@@ -117,7 +127,7 @@ self.onmessage = (event: MessageEvent<{ code: string }>) => {
       if (Array.isArray(rawVariables)) {
         rawVariables.forEach((variable) => {
           if (variable.value !== undefined) {
-            variables[variable.name] = variable.value
+            variables[variable.name] = restoreValue(variable.value)
           }
         })
       }
@@ -130,7 +140,7 @@ self.onmessage = (event: MessageEvent<{ code: string }>) => {
         event: sourceLines[line - 1]?.includes('=') ? 'assign' : 'line',
         vars: variables,
         changed: [...changed, ...removed],
-        stdout,
+        stdout: restoreOutput(stdout),
         explanation: explain(sourceLines[line - 1] ?? ''),
       })
       previous = variables
@@ -142,7 +152,7 @@ self.onmessage = (event: MessageEvent<{ code: string }>) => {
         ok: true,
         result: {
           steps,
-          stdout,
+          stdout: restoreOutput(stdout),
           error: {
             kind: 'limit',
             message: '1,000ステップを超えたため停止しました。繰り返しの条件を確認してください。',
@@ -154,7 +164,7 @@ self.onmessage = (event: MessageEvent<{ code: string }>) => {
 
     self.postMessage({
       ok: true,
-      result: { steps, stdout, error: null } satisfies TraceResult,
+      result: { steps, stdout: restoreOutput(stdout), error: null } satisfies TraceResult,
     })
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
