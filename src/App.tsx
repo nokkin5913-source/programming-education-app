@@ -5,7 +5,7 @@ import { sampleLabels, samples, sampleTests } from './samples'
 import type { TraceResult } from './types'
 import './App.css'
 
-const initialCode = samples.addition
+const initialCode = Object.values(samples)[0] ?? ''
 
 const formatVariableValue = (value: unknown) => {
   if (typeof value === 'string') {
