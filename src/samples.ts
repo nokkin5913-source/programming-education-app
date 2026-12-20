@@ -152,7 +152,7 @@ const categories = [
 ] as const
 
 const generatedEntries = categories.flatMap(([category, factory]) =>
-  Array.from({ length: 10 }, (_, i) => {
+  Array.from({ length: 1 }, (_, i) => {
     const key = `${category}-${i + 1}`
     return [key, factory(i)] as const
   }),
@@ -162,7 +162,7 @@ export const samples = Object.fromEntries(generatedEntries) satisfies Record<str
 
 export const sampleLabels: Record<string, string> = Object.fromEntries(
   categories.flatMap(([category, _factory], categoryIndex) =>
-    Array.from({ length: 10 }, (_, i) => {
+    Array.from({ length: 1 }, (_, i) => {
       const names = [
         '加算',
         '1からNまでの合計',
@@ -193,7 +193,7 @@ const fizz = (n: number) => Array.from({ length: n }, (_, i) => i + 1)
 
 export const sampleTests: Record<string, string> = Object.fromEntries(
   categories.flatMap(([category], categoryIndex) =>
-    Array.from({ length: 10 }, (_, i) => {
+    Array.from({ length: 1 }, (_, i) => {
       const key = `${category}-${i + 1}`
       let expected: string
       if (category === 'arithmetic') expected = String((i + 1) + (i * 2))

@@ -5,7 +5,12 @@ import { sampleLabels, samples, sampleTests } from './samples'
 import type { TraceResult } from './types'
 import './App.css'
 
-const initialCode = Object.values(samples)[0] ?? ''
+type ThemePreference = 'system' | 'light' | 'dark'
+
+const getInitialThemePreference = (): ThemePreference => {
+  const saved = window.localStorage.getItem('theme')
+  return saved === 'light' || saved === 'dark' || saved === 'system' ? saved : 'system'
+}
 
 const formatVariableValue = (value: unknown) => {
   if (typeof value === 'string') {
@@ -18,7 +23,7 @@ const formatVariableValue = (value: unknown) => {
 }
 
 function App() {
-  const [code, setCode] = useState(initialCode)
+  const [code, setCode] = useState('')
   const [trace, setTrace] = useState<TraceResult | null>(null)
   const [stepIndex, setStepIndex] = useState(0)
   const [running, setRunning] = useState(false)
@@ -26,7 +31,26 @@ function App() {
   const [speed, setSpeed] = useState(800)
   const [selectedSample, setSelectedSample] = useState('')
   const [testResult, setTestResult] = useState<'pass' | 'fail' | null>(null)
+  const [themePreference, setThemePreference] = useState<ThemePreference>(getInitialThemePreference)
+  const [systemDark, setSystemDark] = useState(() => window.matchMedia('(prefers-color-scheme: dark)').matches)
   const workerRef = useRef<Worker | null>(null)
+  const resolvedTheme = themePreference === 'system' ? (systemDark ? 'dark' : 'light') : themePreference
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)')
+    const handleChange = () => setSystemDark(mediaQuery.matches)
+    mediaQuery.addEventListener('change', handleChange)
+    return () => mediaQuery.removeEventListener('change', handleChange)
+  }, [])
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = resolvedTheme
+    document.documentElement.style.colorScheme = resolvedTheme
+  }, [resolvedTheme])
+
+  useEffect(() => {
+    window.localStorage.setItem('theme', themePreference)
+  }, [themePreference])
 
   useEffect(() => {
     const worker = new Worker(new URL('./cWorker.ts', import.meta.url), { type: 'module' })
@@ -82,6 +106,17 @@ function App() {
       <header>
         <h1>プログラム実行ビジュアル</h1>
         <label>
+          テーマ
+          <select
+            value={themePreference}
+            onChange={(event) => setThemePreference(event.target.value as ThemePreference)}
+          >
+            <option value="system">システム</option>
+            <option value="light">ライト</option>
+            <option value="dark">ダーク</option>
+          </select>
+        </label>
+        <label>
           サンプル
           <select
             value={selectedSample}
@@ -125,6 +160,7 @@ function App() {
             height="420px"
             extensions={[cpp()]}
             onChange={setCode}
+            theme={resolvedTheme}
           />
         </div>
 
