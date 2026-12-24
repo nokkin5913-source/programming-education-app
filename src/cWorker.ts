@@ -27,6 +27,52 @@ const explain = (sourceLine: string) => {
   return 'この行の処理を実行します。'
 }
 
+const beginnerSyntaxGuide = (code: string, message: string) => {
+  const lineMatch = message.match(/line\s+(\d+)/i)
+  const line = lineMatch ? Number(lineMatch[1]) : undefined
+  const sourceLine = line ? code.split(/\r?\n/)[line - 1]?.trim() ?? '' : ''
+  const lowerMessage = message.toLowerCase()
+
+  if (lowerMessage.includes('expected ";"') || lowerMessage.includes('expected \';\'')) {
+    return {
+      line,
+      summary: 'C++では、代入や関数呼び出しなどの文の終わりに「;（セミコロン）」が必要です。',
+      suggestions: ['対象の行の最後に ; があるか確認してください。', 'for文のヘッダーは ; の数や位置が特別なので確認してください。'],
+      example: sourceLine ? `例: ${sourceLine.replace(/;$/, '')};` : '例: int x = 10;',
+    }
+  }
+  if (lowerMessage.includes('expected "}"') || lowerMessage.includes('expected \'}\'')) {
+    return {
+      line,
+      summary: '「}」が不足しているか、対応する「{」と「}」の位置が合っていない可能性があります。',
+      suggestions: ['括弧を上から順にペアにして確認してください。', 'if文、関数、ループの内側が正しく閉じられているか確認してください。'],
+      example: '例:\nint main() {\n  printf("OK");\n  return 0;\n}',
+    }
+  }
+  if (lowerMessage.includes('expected ")"') || lowerMessage.includes('expected \')\'')) {
+    return {
+      line,
+      summary: '関数やif文などの「(」に対応する「)」が不足しているか、位置が違う可能性があります。',
+      suggestions: ['( と ) がペアになっているか確認してください。', 'カンマや演算子の書き忘れもないか確認してください。'],
+      example: '例: printf("値: %d", x);',
+    }
+  }
+  if (lowerMessage.includes('expected identifier') || lowerMessage.includes('expected "main"')) {
+    return {
+      line,
+      summary: '変数名・関数名などの名前の書き方、または型の指定を確認してください。',
+      suggestions: ['名前に使える文字やスペルを確認してください。', '型名と変数名の順番が合っているか確認してください。'],
+      example: '例: int number = 10;',
+    }
+  }
+
+  return {
+    line,
+    summary: 'コードの構文がC++として読めない箸所があります。記号、スペル、括弧、文の区切りを確認してください。',
+    suggestions: ['エラー行の前後も確認してください。', '括弧「( )」「{ }」とセミコロン「;」の書き忘れを探してください。'],
+  }
+}
+
 const protectJapaneseLiterals = (code: string) => {
   const replacements = new Map<string, string>()
   let output = ''
@@ -193,12 +239,32 @@ self.onmessage = (event: MessageEvent<{ code: string }>) => {
       })
       return
     }
+    const kind = /parsing|syntax|preprocessing/i.test(message) ? 'syntax' : 'runtime'
+    if (kind === 'syntax') {
+      const guide = beginnerSyntaxGuide(event.data.code, message)
+      self.postMessage({
+        ok: true,
+        result: {
+          steps: [],
+          stdout,
+          error: {
+            kind,
+            message,
+            line: guide.line,
+            summary: guide.summary,
+            suggestions: guide.suggestions,
+            example: guide.example,
+          },
+        } satisfies TraceResult,
+      })
+      return
+    }
     self.postMessage({
       ok: true,
       result: {
         steps: [],
         stdout,
-        error: { kind: /parsing|syntax/i.test(message) ? 'syntax' : 'runtime', message },
+        error: { kind, message },
       } satisfies TraceResult,
     })
   }

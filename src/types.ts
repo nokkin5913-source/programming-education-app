@@ -22,6 +22,9 @@ export interface TraceResult {
     kind: 'syntax' | 'runtime' | 'limit'
     message: string
     line?: number
+    summary?: string
+    suggestions?: string[]
+    example?: string
   } | null
 }
 
